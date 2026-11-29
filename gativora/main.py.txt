@@ -1,0 +1,154 @@
+from datetime import datetime
+
+
+def analyze_battery(data):
+    """GATIVORA - PULSE IQ Telemetry Intelligence Engine"""
+
+    soc = data.get("soc", 0)
+    soh = data.get("soh", 0)
+    voltage = data.get("voltage", 0)
+    current = data.get("current", 0)
+    temperature = data.get("temperature", 0)
+    capacity = data.get("capacity_ah", 0)
+    charging = data.get("charging", False)
+    regen = data.get("regen_energy", 0)
+
+    alerts = []
+
+    # -------------------------
+    # Thermal Analysis
+    # -------------------------
+    if temperature >= 45:
+        thermal_status = "HIGH TEMPERATURE"
+        alerts.append("Battery temperature elevated.")
+    elif temperature >= 20:
+        thermal_status = "NORMAL"
+    else:
+        thermal_status = "LOW TEMPERATURE"
+
+    # -------------------------
+    # Energy Analysis
+    # -------------------------
+    if soc <= 20:
+        energy_status = "LOW ENERGY RESERVE"
+        alerts.append("Battery reserve is low.")
+    else:
+        energy_status = "ENERGY AVAILABLE"
+
+    # -------------------------
+    # Battery Health Analysis
+    # -------------------------
+    if soh < 70:
+        health_status = "HEALTH REVIEW REQUIRED"
+        alerts.append("Battery health declining.")
+    else:
+        health_status = "HEALTH STATUS NORMAL"
+
+    # -------------------------
+    # Charging Status
+    # -------------------------
+    charging_status = "CHARGING" if charging else "NOT CHARGING"
+
+    # -------------------------
+    # Energy Available
+    # -------------------------
+    energy_wh = 0
+
+    if capacity > 0 and voltage > 0:
+        energy_wh = round(
+            voltage * capacity * (soc / 100),
+            2
+        )
+
+    # -------------------------
+    # Range Prediction
+    # -------------------------
+    estimated_range_km = round(soc * 0.8, 1)
+
+    # -------------------------
+    # Journey Readiness Score
+    # -------------------------
+    readiness_score = round(
+        (soc * 0.4)
+        + (soh * 0.4)
+        + (20 if 20 <= temperature <= 40 else 10)
+    )
+
+    readiness_score = min(readiness_score, 100)
+
+    if readiness_score >= 85:
+        journey_status = "READY FOR LONG RIDE"
+    elif readiness_score >= 60:
+        journey_status = "READY FOR DAILY COMMUTE"
+    else:
+        journey_status = "CHARGE RECOMMENDED"
+
+    # -------------------------
+    # Smart Recommendations
+    # -------------------------
+    recommendations = []
+
+    if soc < 30:
+        recommendations.append(
+            "Recharge before long-distance travel."
+        )
+
+    if temperature > 45:
+        recommendations.append(
+            "Allow battery cooling before heavy usage."
+        )
+
+    if soh < 80:
+        recommendations.append(
+            "Schedule battery diagnostics check."
+        )
+
+    if not recommendations:
+        recommendations.append(
+            "System operating normally."
+        )
+
+    return {
+        "timestamp": datetime.now().isoformat(),
+        "soc_percent": soc,
+        "soh_percent": soh,
+        "voltage_v": voltage,
+        "current_a": current,
+        "temperature_c": temperature,
+        "energy_estimate_wh": energy_wh,
+        "estimated_range_km": estimated_range_km,
+        "charging_status": charging_status,
+        "thermal_status": thermal_status,
+        "energy_status": energy_status,
+        "health_status": health_status,
+        "journey_readiness_score": readiness_score,
+        "journey_status": journey_status,
+        "regen_energy": regen,
+        "alerts": alerts,
+        "recommendations": recommendations
+    }
+
+
+# -------------------------
+# Demo Data
+# -------------------------
+if __name__ == "__main__":
+
+    sample_telemetry = {
+        "soc": 78,
+        "soh": 96,
+        "voltage": 72,
+        "current": 8.5,
+        "temperature": 32,
+        "capacity_ah": 45,
+        "charging": False,
+        "regen_energy": 1.2
+    }
+
+    result = analyze_battery(sample_telemetry)
+
+    print("\n===== GATIVORA EV PULSE 360 =====")
+    print("===== PULSE IQ REPORT =====\n")
+
+    for key, value in result.items():
+        print(f"{key}: {value}")
